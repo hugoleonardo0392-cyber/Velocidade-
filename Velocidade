@@ -1,0 +1,189 @@
+-- Serviços
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+-- Velocidade inicial
+local speed = 16
+humanoid.WalkSpeed = speed
+
+-- GUI
+local screenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+screenGui.Name = "UltraNeonSpeedGui"
+
+-- Função de cor dinâmica
+local function getColor()
+    if speed <= 300 then
+        return Color3.fromRGB(0,255,0) -- verde
+    elseif speed <= 700 then
+        return Color3.fromRGB(255,255,0) -- amarelo
+    else
+        return Color3.fromRGB(255,0,0) -- vermelho
+    end
+end
+
+-- Bolinha neon
+local ball = Instance.new("TextButton", screenGui)
+ball.Size = UDim2.new(0,50,0,50)
+ball.Position = UDim2.new(0.05,0,0.5,0)
+ball.BackgroundColor3 = getColor()
+ball.BackgroundTransparency = 0.3
+ball.BorderSizePixel = 0
+ball.Text = ""
+ball.AutoButtonColor = false
+ball.ZIndex = 10
+local ballCorner = Instance.new("UICorner", ball)
+ballCorner.CornerRadius = UDim.new(0,25)
+ball.AnchorPoint = Vector2.new(0.5,0.5)
+
+-- Neon glow na bolinha
+local glow = Instance.new("UIStroke", ball)
+glow.Color = getColor()
+glow.Thickness = 3
+glow.Transparency = 0.5
+glow.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+-- Painel futurista
+local panel = Instance.new("Frame", screenGui)
+panel.Size = UDim2.new(0,220,0,140)
+panel.Position = UDim2.new(0.1,60,0.5,-70)
+panel.BackgroundColor3 = Color3.fromRGB(15,15,25)
+panel.BackgroundTransparency = 0.1
+panel.BorderSizePixel = 0
+panel.Visible = false
+panel.ZIndex = 5
+panel.ClipsDescendants = true
+local panelCorner = Instance.new("UICorner", panel)
+panelCorner.CornerRadius = UDim.new(0,15)
+panel.AnchorPoint = Vector2.new(0,0)
+
+-- Neon border do painel
+local panelStroke = Instance.new("UIStroke", panel)
+panelStroke.Color = getColor()
+panelStroke.Thickness = 3
+panelStroke.Transparency = 0.5
+panelStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+-- Texto da velocidade
+local speedLabel = Instance.new("TextLabel", panel)
+speedLabel.Size = UDim2.new(1,-20,0,40)
+speedLabel.Position = UDim2.new(0,10,0,10)
+speedLabel.BackgroundTransparency = 1
+speedLabel.TextScaled = true
+speedLabel.Font = Enum.Font.GothamBold
+speedLabel.TextXAlignment = Enum.TextXAlignment.Center
+speedLabel.Text = "Velocidade: "..speed
+speedLabel.TextColor3 = getColor()
+
+-- Atualizar cores
+local function updateColor()
+    local col = getColor()
+    speedLabel.TextColor3 = col
+    ball.BackgroundColor3 = col
+    glow.Color = col
+    panelStroke.Color = col
+end
+
+-- Botões estilosos
+local function createButton(parent,text,posX)
+    local btn = Instance.new("TextButton", parent)
+    btn.Size = UDim2.new(0.35,0,0,40)
+    btn.Position = UDim2.new(posX,0,0,80)
+    btn.Text = text
+    btn.TextScaled = true
+    btn.Font = Enum.Font.GothamBold
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.BackgroundColor3 = Color3.fromRGB(50,150,255)
+    btn.AutoButtonColor = true
+    btn.BorderSizePixel = 0
+    local corner = Instance.new("UICorner", btn)
+    corner.CornerRadius = UDim.new(0,12)
+    return btn
+end
+
+local plusBtn = createButton(panel,"+0",0.05)
+local minusBtn = createButton(panel,"-0",0.6)
+
+plusBtn.MouseButton1Click:Connect(function()
+    speed = math.clamp(speed+10,1,1000)
+    humanoid.WalkSpeed = speed
+    speedLabel.Text = "Velocidade: "..speed
+    updateColor()
+end)
+
+minusBtn.MouseButton1Click:Connect(function()
+    speed = math.clamp(speed-10,1,1000)
+    humanoid.WalkSpeed = speed
+    speedLabel.Text = "Velocidade: "..speed
+    updateColor()
+end)
+
+-- Painel animado abrir/fechar
+local tweenInfo = TweenInfo.new(0.3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
+local function togglePanel()
+    if panel.Visible then
+        local tween = TweenService:Create(panel,tweenInfo,{Size=UDim2.new(0,0,0,0),BackgroundTransparency=1})
+        tween:Play()
+        tween.Completed:Connect(function()
+            panel.Visible = false
+            panel.Size = UDim2.new(0,220,0,140)
+            panel.BackgroundTransparency = 0.1
+        end)
+    else
+        panel.Visible = true
+        panel.Size = UDim2.new(0,0,0,0)
+        panel.BackgroundTransparency = 1
+        local tween = TweenService:Create(panel,tweenInfo,{Size=UDim2.new(0,220,0,140),BackgroundTransparency=0.1})
+        tween:Play()
+    end
+end
+
+ball.MouseButton1Click:Connect(togglePanel)
+
+-- Arrastar bolinha
+local dragging = false
+local offset
+ball.InputBegan:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+        dragging = true
+        offset = ball.Position - UDim2.new(0,input.Position.X,0,input.Position.Y)
+    end
+end)
+ball.InputEnded:Connect(function(input)
+    dragging=false
+end)
+ball.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then
+        ball.Position = UDim2.new(0,input.Position.X+offset.X.Offset,0,input.Position.Y+offset.Y.Offset)
+    end
+end)
+
+-- Arrastar painel
+local draggingPanel = false
+local panelOffset
+panel.InputBegan:Connect(function(input)
+    if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+        draggingPanel = true
+        panelOffset = panel.Position - UDim2.new(0,input.Position.X,0,input.Position.Y)
+    end
+end)
+panel.InputEnded:Connect(function(input)
+    draggingPanel=false
+end)
+panel.InputChanged:Connect(function(input)
+    if draggingPanel and (input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch) then
+        panel.Position = UDim2.new(0,input.Position.X+panelOffset.X.Offset,0,input.Position.Y+panelOffset.Y.Offset)
+    end
+end)
+
+-- Neon glow pulsante no painel
+local pulse=0
+RunService.RenderStepped:Connect(function(dt)
+    pulse=pulse+dt*2
+    local glowAmount = 0.4 + 0.1*math.sin(pulse)
+    panelStroke.Transparency = 1 - glowAmount
+    glow.Transparency = 1 - glowAmount
+end)
